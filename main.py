@@ -1,19 +1,22 @@
 from fastapi import FastAPI, Form
 from fastapi.middleware.cors import CORSMiddleware
 import requests
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = FastAPI()
 
-# ✅ Allow your Next.js domain (e.g., yoursite.vercel.app)cc
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # or ["https://your-vercel-domain.vercel.app"]
+    allow_origins=["*"],  # or your Vercel domain for security
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-FORMSPREE_URL = "https://formspree.io/f/xldppwqb"
+FORMSPREE_URL = os.getenv("FORMSPREE_URL")
 
 @app.get("/")
 def home():
@@ -30,18 +33,19 @@ def contact(
         "name": name,
         "email": email,
         "subject": subject,
-        "description": description
+        "message": description
     }
 
     try:
-        response = requests.post(FORMSPREE_URL, data=data)
+        response = requests.post(FORMSPREE_URL, json=data, headers={"Accept": "application/json"})
 
         if response.status_code in [200, 202]:
             return {"success": True, "message": "Email sent successfully!"}
         else:
             return {
                 "success": False,
-                "error": f"Formspree responded with {response.status_code}"
+                "error": f"Formspree responded with {response.status_code}",
+                "details": response.text
             }
 
     except Exception as e:
