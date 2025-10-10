@@ -1,14 +1,10 @@
 from fastapi import FastAPI, Form
 from fastapi.middleware.cors import CORSMiddleware
-import smtplib, os
-from email.mime.text import MIMEText
-from dotenv import load_dotenv
-
-load_dotenv()
+import requests
 
 app = FastAPI()
 
-# ✅ Allow your Next.js domain (e.g., yoursite.vercel.app)
+# ✅ Allow your Next.js domain (e.g., yoursite.vercel.app)cc
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # or ["https://your-vercel-domain.vercel.app"]
@@ -17,32 +13,36 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+FORMSPREE_URL = "https://formspree.io/f/xldppwqb"
+
 @app.get("/")
 def home():
-    return {"message": "Contact API is running"}
+    return {"message": "Contact API is live on Render!"}
 
 @app.post("/contact")
 def contact(
     name: str = Form(...),
     email: str = Form(...),
     subject: str = Form(...),
-    description: str = Form(...),
+    description: str = Form(...)
 ):
-    gmail_user = os.getenv("GMAIL_USER")
-    gmail_pass = os.getenv("GMAIL_PASS")
-
-    msg = MIMEText(f"From: {name} <{email}>\n\n{description}")
-    msg["Subject"] = subject
-    msg["From"] = gmail_user
-    msg["To"] = gmail_user
+    data = {
+        "name": name,
+        "email": email,
+        "subject": subject,
+        "description": description
+    }
 
     try:
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
-            server.starttls()
-            server.login(gmail_user, gmail_pass)
-            server.send_message(msg)
-        print("✅ Email sent successfully")
-        return {"success": True, "message": "Email sent successfully"}
+        response = requests.post(FORMSPREE_URL, data=data)
+
+        if response.status_code in [200, 202]:
+            return {"success": True, "message": "Email sent successfully!"}
+        else:
+            return {
+                "success": False,
+                "error": f"Formspree responded with {response.status_code}"
+            }
+
     except Exception as e:
-        print(f"❌ Error: {e}")
         return {"success": False, "error": str(e)}
